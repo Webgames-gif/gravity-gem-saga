@@ -138,6 +138,9 @@
         <div class="px-2 py-1 rounded-xl bg-black/75 border border-amber-500/40 text-amber-300 text-xs font-black">
           🪙 <span id="map-gold-display">0</span>
         </div>
+        <button id="btn-map-ad-gold" title="광고 보고 60 골드 받기" class="px-2 py-1 rounded-xl bg-gradient-to-r from-emerald-400 to-teal-400 hover:from-emerald-300 hover:to-teal-300 text-slate-950 text-[10px] font-black shadow transition active:scale-95">
+          📺+60
+        </button>
         <button id="btn-map-sound" class="w-7 h-7 rounded-xl bg-black/75 border border-slate-600 text-xs flex items-center justify-center">🔊</button>
       </div>
     </header>
@@ -378,6 +381,9 @@
           <div id="go-combo" class="text-lg font-black text-amber-300">0</div>
         </div>
       </div>
+      <button id="btn-ad-revive" class="w-full py-3 rounded-xl font-black text-sm text-slate-950 bg-gradient-to-r from-emerald-400 to-cyan-400 hover:from-emerald-300 hover:to-cyan-300 shadow-lg shadow-emerald-500/25 transition active:scale-95">
+        📺 광고 보고 용사단 전체 부활 (판당 1회)
+      </button>
       <div class="w-full grid grid-cols-2 gap-2">
         <button id="btn-go-map" class="py-3 rounded-xl font-black text-sm text-slate-200 bg-slate-800 hover:bg-slate-700 border border-slate-600 transition active:scale-95">
           🗺️ 월드맵으로
@@ -823,6 +829,7 @@
     function spawnWave(stageNum, waveNum) {
       state.stage = stageNum;
       state.wave = waveNum;
+      if (waveNum === 1) state.revivedThisStage = false;
       state.maxWaves = 3;
       if (stageNum > state.bestStage) {
         state.bestStage = stageNum;
@@ -886,6 +893,8 @@
     function updateTopHUD() {
       document.getElementById('stage-badge').textContent = `STAGE ${state.stage} (${state.wave}/${state.maxWaves})`;
       document.getElementById('gold-display').textContent = state.gold;
+      const mapGoldEl = document.getElementById('map-gold-display');
+      if (mapGoldEl) mapGoldEl.textContent = state.gold;
       document.getElementById('hp-pot-count').textContent = state.potions.hp;
       document.getElementById('mp-pot-count').textContent = state.potions.mp;
       renderInfusionButtons();
@@ -1700,6 +1709,11 @@
       document.getElementById('gameover-summary').textContent = `스테이지 ${state.stage} (${state.wave}/${state.maxWaves})에서 쓰러졌습니다.`;
       document.getElementById('go-stage').textContent = state.stage;
       document.getElementById('go-combo').textContent = `${state.maxComboEver} COMBO`;
+      const reviveBtn = document.getElementById('btn-ad-revive');
+      if (reviveBtn) {
+        if (state.revivedThisStage) reviveBtn.classList.add('hidden');
+        else reviveBtn.classList.remove('hidden');
+      }
       const m = document.getElementById('modal-gameover');
       m.classList.remove('hidden');
       m.classList.add('flex');
@@ -2216,6 +2230,62 @@
       openWorldMap();
     });
 
+    const MONETAG_DIRECT_LINK = 'https://uplcm.com/4/12483151';
+
+    function triggerRewardedAd(btnEl, onReward) {
+      if (!btnEl || btnEl.dataset.adLoading === '1') return;
+      btnEl.dataset.adLoading = '1';
+      const origHTML = btnEl.innerHTML;
+      btnEl.disabled = true;
+      btnEl.classList.add('opacity-75', 'cursor-wait');
+      window.open(MONETAG_DIRECT_LINK, '_blank', 'noopener,noreferrer');
+
+      let sec = 4;
+      btnEl.textContent = `⏳ 확인 중 (${sec}s)`;
+      const timer = setInterval(() => {
+        sec--;
+        if (sec > 0) {
+          btnEl.textContent = `⏳ 확인 중 (${sec}s)`;
+        } else {
+          clearInterval(timer);
+          btnEl.dataset.adLoading = '0';
+          btnEl.disabled = false;
+          btnEl.classList.remove('opacity-75', 'cursor-wait');
+          btnEl.innerHTML = origHTML;
+          onReward();
+        }
+      }, 1000);
+    }
+
+    document.getElementById('btn-map-ad-gold').addEventListener('click', (e) => {
+      sfx.init();
+      triggerRewardedAd(e.currentTarget, () => {
+        state.gold += 60;
+        sfx.playVictory();
+        updateTopHUD();
+      });
+    });
+
+    document.getElementById('btn-ad-revive').addEventListener('click', (e) => {
+      sfx.init();
+      triggerRewardedAd(e.currentTarget, () => {
+        state.revivedThisStage = true;
+        state.heroes.forEach(h => {
+          h.alive = true;
+          h.hp = h.maxHp;
+          h.mana = Math.max(h.mana || 0, Math.round(h.maxMana * 0.5));
+        });
+        state.enemies.forEach(en => {
+          if (en.hp > 0 && en.turnsLeft <= 0) en.turnsLeft = 1;
+        });
+        document.getElementById('modal-gameover').classList.add('hidden');
+        document.getElementById('modal-gameover').classList.remove('flex');
+        renderHeroDock();
+        sfx.playVictory();
+        showPopup('✨ 용사단 전원 부활!', '#34d399', 'text-base', 50, 45);
+      });
+    });
+
     document.getElementById('btn-retry').addEventListener('click', () => {
       sfx.init();
       document.getElementById('modal-gameover').classList.add('hidden');
@@ -2384,11 +2454,26 @@
           <div class="text-xs font-black text-amber-300">✨ 영웅 소환 (총 15종)</div>
           <div class="text-[10px] text-slate-300">같은 속성 영웅을 여러 명 편성하면 시너지 +22%!</div>
         </div>
-        <button id="btn-summon-hero" class="px-3 py-1.5 rounded-xl text-xs font-black shrink-0 ${canSummon ? 'bg-amber-400 hover:bg-amber-300 text-slate-950' : 'bg-slate-800 text-slate-500'}">
-          소환 🪙60
-        </button>
+        <div class="flex flex-col gap-1 shrink-0 items-end">
+          <button id="btn-summon-hero" class="px-3 py-1.5 rounded-xl text-xs font-black ${canSummon ? 'bg-amber-400 hover:bg-amber-300 text-slate-950' : 'bg-slate-800 text-slate-500'}">
+            소환 🪙60
+          </button>
+          <button id="btn-heroes-ad-gold" class="px-2.5 py-1 rounded-lg text-[10px] font-black bg-gradient-to-r from-emerald-400 to-teal-400 hover:from-emerald-300 hover:to-teal-300 text-slate-950 transition active:scale-95">
+            📺 무료 🪙+60
+          </button>
+        </div>
       `;
       summonBox.querySelector('#btn-summon-hero').addEventListener('click', () => { sfx.init(); summonHero(); });
+      summonBox.querySelector('#btn-heroes-ad-gold').addEventListener('click', (e) => {
+        sfx.init();
+        triggerRewardedAd(e.currentTarget, () => {
+          state.gold += 60;
+          sfx.playVictory();
+          updateTopHUD();
+          renderHeroesModal();
+          showPopup('🪙 +60 골드 획득!', '#34d399', 'text-sm', 50, 40);
+        });
+      });
       container.appendChild(summonBox);
 
       // 2. Active 5 Party Slots (click to pick slot to replace)
