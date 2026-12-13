@@ -131,7 +131,7 @@
 
       <div class="text-center">
         <div class="text-xs font-black text-purple-300 drop-shadow">01. 어둠의 우딘마을</div>
-        <div class="text-[10px] text-slate-300 font-bold">&lt;스테이지 1 ~ 10&gt;</div>
+        <div class="text-[10px] text-slate-300 font-bold">&lt;스테이지 1 ~ 10&gt; · <span class="text-amber-300/90">v1.0</span></div>
       </div>
 
       <div class="flex items-center gap-1.5">
@@ -293,7 +293,7 @@
         <img id="start-hero-5" src="" alt="" class="w-12 h-12 rounded-xl object-cover border-2 border-purple-500 shadow-lg" />
       </div>
       <div>
-        <p class="text-[11px] font-black tracking-widest text-amber-400 uppercase mb-1">Gravity Gem Saga · Match-3 RPG</p>
+        <p class="text-[11px] font-black tracking-widest text-amber-400 uppercase mb-1">Gravity Gem Saga · Match-3 RPG · v1.0</p>
         <h1 class="text-2xl font-black text-white">그래비티 젬 사가</h1>
         <p class="text-xs text-slate-300 mt-2 leading-relaxed">
           5명의 속성 영웅들과 함께 퍼즐 콤보를 터뜨리고,<br/>
@@ -643,10 +643,63 @@
       projectiles: [] // { x, y, tx, ty, elem, progress, speed, onHit }
     };
 
-    try {
-      const savedBest = parseInt(localStorage.getItem('eh_best_stage') || '1', 10);
-      if (!isNaN(savedBest) && savedBest > 1) state.bestStage = savedBest;
-    } catch (e) {}
+    const SAVE_KEY = 'ggs_save_v1';
+
+    function saveGameProgress() {
+      try {
+        const payload = {
+          bestStage: state.bestStage,
+          gold: state.gold,
+          maxComboEver: state.maxComboEver,
+          potions: state.potions,
+          baseStats: state.baseStats,
+          roster: state.roster,
+          partyIds: state.heroes.map(h => h.defId),
+          equipment: state.equipment,
+          inventory: state.inventory,
+          nextItemUid: nextItemUid
+        };
+        localStorage.setItem(SAVE_KEY, JSON.stringify(payload));
+        localStorage.setItem('eh_best_stage', String(state.bestStage));
+      } catch (e) {}
+    }
+
+    function loadGameProgress() {
+      try {
+        const raw = localStorage.getItem(SAVE_KEY);
+        if (!raw) {
+          const savedBest = parseInt(localStorage.getItem('eh_best_stage') || '1', 10);
+          if (!isNaN(savedBest) && savedBest > 1) state.bestStage = savedBest;
+          return false;
+        }
+        const data = JSON.parse(raw);
+        if (typeof data.bestStage === 'number' && data.bestStage >= 1) state.bestStage = data.bestStage;
+        if (typeof data.gold === 'number' && data.gold >= 0) state.gold = data.gold;
+        if (typeof data.maxComboEver === 'number') state.maxComboEver = data.maxComboEver;
+        if (data.potions && typeof data.potions.hp === 'number') state.potions = { hp: data.potions.hp, mp: data.potions.mp };
+        if (data.baseStats && typeof data.baseStats.atk === 'number') state.baseStats = { ...state.baseStats, ...data.baseStats };
+        if (data.roster && Object.keys(data.roster).length > 0) state.roster = data.roster;
+        if (data.equipment) state.equipment = data.equipment;
+        if (Array.isArray(data.inventory)) state.inventory = data.inventory;
+        if (typeof data.nextItemUid === 'number' && data.nextItemUid > nextItemUid) nextItemUid = data.nextItemUid;
+        if (Array.isArray(data.partyIds) && data.partyIds.length === 5) {
+          const effMaxHp = getEffectiveStats().maxHp;
+          state.heroes = data.partyIds.map(id => {
+            const d = getHeroDef(id);
+            const rEntry = state.roster[id] || { defId: id, level: 1, styleIdx: 0 };
+            const mHp = Math.round(effMaxHp * d.hpMult);
+            return {
+              defId: d.id, elem: d.elem, name: d.name, imgKey: d.imgKey,
+              level: rEntry.level || 1, styleIdx: rEntry.styleIdx || 0, hitFlash: false,
+              hp: mHp, maxHp: mHp, mana: 0, maxMana: 100, alive: true
+            };
+          });
+        }
+        return true;
+      } catch (e) {
+        return false;
+      }
+    }
 
     function getEffectiveStats() {
       let atk = state.baseStats.atk;
@@ -1689,11 +1742,23 @@
         btn.innerHTML = `<div class="w-10 h-10 rounded-xl bg-slate-800 flex items-center justify-center text-xl shrink-0">${upg.icon}</div><div><div class="text-sm font-black text-white">${upg.title}</div><div class="text-xs text-slate-300">${upg.desc}</div></div>`;
         btn.addEventListener('click', () => {
           upg.apply();
+          if (state.stage + 1 > state.bestStage) {
+            state.bestStage = state.stage + 1;
+          }
+          state.autoBattle = false;
+          document.getElementById('btn-auto').classList.remove('bg-amber-500', 'text-slate-950');
+          const effMaxHp = getEffectiveStats().maxHp;
+          state.heroes.forEach(h => {
+            const d = getHeroDef(h.defId);
+            h.maxHp = Math.round(effMaxHp * d.hpMult);
+            h.alive = true;
+            h.hp = h.maxHp;
+            h.mana = 0;
+          });
+          saveGameProgress();
           document.getElementById('modal-upgrade').classList.add('hidden');
           document.getElementById('modal-upgrade').classList.remove('flex');
-          spawnWave(state.stage + 1, 1);
-          renderHeroDock();
-          if (state.autoBattle) scheduleAutoMove();
+          openWorldMap();
         });
         cards.appendChild(btn);
       });
@@ -2261,6 +2326,7 @@
       sfx.init();
       triggerRewardedAd(e.currentTarget, () => {
         state.gold += 60;
+        saveGameProgress();
         sfx.playVictory();
         updateTopHUD();
       });
@@ -2420,6 +2486,7 @@
         showPopup(`🎉 신규 영웅 [${picked.name}] 영입!`, '#34d399', 'text-sm', 50, 45);
       }
       sfx.playVictory();
+      saveGameProgress();
       renderHeroesModal();
       updateTopHUD();
       renderHeroDock();
@@ -2436,6 +2503,7 @@
         hp: effMax, maxHp: effMax, mana: 0, maxMana: 100, alive: true
       };
       sfx.playTone(620, 'triangle', 0.1, 0.14, 820);
+      saveGameProgress();
       renderHeroesModal();
       renderHeroDock();
     }
@@ -2468,6 +2536,7 @@
         sfx.init();
         triggerRewardedAd(e.currentTarget, () => {
           state.gold += 60;
+          saveGameProgress();
           sfx.playVictory();
           updateTopHUD();
           renderHeroesModal();
@@ -2737,6 +2806,9 @@
       document.getElementById('map-bg-img').src = ART_SRC.world_map_bg;
       document.getElementById('map-avatar-img').src = ART_SRC.hero_fire;
       resetGame();
+      loadGameProgress();
+      updateTopHUD();
+      renderHeroDock();
       renderVisualWorldMap();
       requestAnimationFrame(gameLoop);
     };
