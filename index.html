@@ -131,16 +131,17 @@
 
       <div class="text-center">
         <div class="text-xs font-black text-purple-300 drop-shadow">01. 어둠의 우딘마을</div>
-        <div class="text-[10px] text-slate-300 font-bold">&lt;스테이지 1 ~ 10&gt; · <span class="text-amber-300/90">v1.0</span></div>
+        <div class="text-[10px] text-slate-300 font-bold">&lt;스테이지 1 ~ 10&gt; · <span class="text-amber-300/90">v1.1</span></div>
       </div>
 
-      <div class="flex items-center gap-1.5">
+      <div class="flex items-center gap-1">
         <div class="px-2 py-1 rounded-xl bg-black/75 border border-amber-500/40 text-amber-300 text-xs font-black">
           🪙 <span id="map-gold-display">0</span>
         </div>
-        <button id="btn-map-ad-gold" title="광고 보고 60 골드 받기" class="px-2 py-1 rounded-xl bg-gradient-to-r from-emerald-400 to-teal-400 hover:from-emerald-300 hover:to-teal-300 text-slate-950 text-[10px] font-black shadow transition active:scale-95">
+        <button id="btn-map-ad-gold" title="Watch Ad for +60 Gold" class="px-1.5 py-1 rounded-xl bg-gradient-to-r from-emerald-400 to-teal-400 hover:from-emerald-300 hover:to-teal-300 text-slate-950 text-[10px] font-black shadow transition active:scale-95">
           📺+60
         </button>
+        <button id="btn-map-lang" class="px-1.5 h-7 rounded-xl bg-black/75 border border-slate-600 text-[10px] font-black text-slate-200 flex items-center justify-center">🌐 KO</button>
         <button id="btn-map-sound" class="w-7 h-7 rounded-xl bg-black/75 border border-slate-600 text-xs flex items-center justify-center">🔊</button>
       </div>
     </header>
@@ -212,6 +213,9 @@
             </button>
             <button id="btn-speed" class="px-2 py-0.5 rounded-lg bg-black/75 text-amber-300 text-[10px] font-black border border-amber-500/40 transition">
               1x
+            </button>
+            <button id="btn-battle-lang" class="px-1.5 h-6 rounded-lg bg-black/75 text-slate-200 text-[10px] font-black flex items-center justify-center border border-slate-600/80 transition">
+              🌐 KO
             </button>
             <button id="btn-sound" class="w-6 h-6 rounded-lg bg-black/75 text-slate-200 text-[11px] flex items-center justify-center border border-slate-600/80 transition">
               🔊
@@ -293,7 +297,7 @@
         <img id="start-hero-5" src="" alt="" class="w-12 h-12 rounded-xl object-cover border-2 border-purple-500 shadow-lg" />
       </div>
       <div>
-        <p class="text-[11px] font-black tracking-widest text-amber-400 uppercase mb-1">Gravity Gem Saga · Match-3 RPG · v1.0</p>
+        <p class="text-[11px] font-black tracking-widest text-amber-400 uppercase mb-1">Gravity Gem Saga · Match-3 RPG · v1.1</p>
         <h1 class="text-2xl font-black text-white">그래비티 젬 사가</h1>
         <p class="text-xs text-slate-300 mt-2 leading-relaxed">
           5명의 속성 영웅들과 함께 퍼즐 콤보를 터뜨리고,<br/>
@@ -307,9 +311,14 @@
         <div>🎒 <b>장비 파밍 & 강화:</b> 스테이지 클리어마다 드랍되는 장비를 장착·강화하세요.</div>
       </div>
 
-      <button id="btn-start-game" class="w-full py-3.5 rounded-xl font-black text-sm text-slate-950 bg-gradient-to-r from-amber-400 to-orange-500 hover:from-amber-300 hover:to-orange-400 shadow-lg shadow-amber-500/25 transition active:scale-95">
-        전투 시작하기
-      </button>
+      <div class="w-full flex items-center gap-2">
+        <button id="btn-start-lang" class="px-3 py-3.5 rounded-xl font-black text-xs text-slate-200 bg-slate-800 hover:bg-slate-700 border border-slate-600 shrink-0 transition active:scale-95">
+          🌐 KO
+        </button>
+        <button id="btn-start-game" class="flex-1 py-3.5 rounded-xl font-black text-sm text-slate-950 bg-gradient-to-r from-amber-400 to-orange-500 hover:from-amber-300 hover:to-orange-400 shadow-lg shadow-amber-500/25 transition active:scale-95">
+          전투 시작하기
+        </button>
+      </div>
     </div>
   </div>
 
@@ -466,6 +475,516 @@
     // =========================================================================
     const COLS = 7;
     const ROWS = 5;
+
+
+    // =========================================================================
+    // 0. MULTI-LANGUAGE (i18n) SYSTEM: KO / EN / JA / ZH
+    // =========================================================================
+    const SUPPORTED_LANGS = ['ko', 'en', 'ja', 'zh'];
+    const LANG_BADGE = { ko: '🌐 KO', en: '🌐 EN', ja: '🌐 JA', zh: '🌐 ZH' };
+
+    function detectInitialLang() {
+      try {
+        const saved = localStorage.getItem('ggs_lang');
+        if (saved && SUPPORTED_LANGS.includes(saved)) return saved;
+      } catch (e) {}
+      const nav = (navigator.language || navigator.userLanguage || 'en').toLowerCase();
+      if (nav.startsWith('ko')) return 'ko';
+      if (nav.startsWith('ja')) return 'ja';
+      if (nav.startsWith('zh')) return 'zh';
+      return 'en';
+    }
+
+    let currentLang = detectInitialLang();
+
+    const TR_DICT = {
+      // Titles & World Map
+      '그래비티 젬 사가 (Gravity Gem Saga)': { en: 'Gravity Gem Saga', ja: 'グラビティ・ジェム・サーガ', zh: '重力宝石物语 (Gravity Gem Saga)' },
+      '그래비티 젬 사가': { en: 'Gravity Gem Saga', ja: 'グラビティ・ジェム・サーガ', zh: '重力宝石物语' },
+      '용사단': { en: 'Squad', ja: '勇者団', zh: '勇者团' },
+      '01. 어둠의 우딘마을': { en: '01. Dark Woodin Village', ja: '01. 闇のウディン村', zh: '01. 暗影乌丁村' },
+      '<스테이지 1 ~ 10>': { en: '<Stages 1 ~ 10>', ja: '<ステージ 1 ~ 10>', zh: '<关卡 1 ~ 10>' },
+      '영웅/소환': { en: 'Heroes', ja: '英雄/召喚', zh: '英雄/召唤' },
+      '장비/강화': { en: 'Gear', ja: '装備/強化', zh: '装备/强化' },
+      '상성표': { en: 'Elements', ja: '相性表', zh: '克制表' },
+      '빠른출전': { en: 'Battle', ja: '出陣', zh: '快速出战' },
+
+      // Battle HUD
+      '🗺️ 맵': { en: '🗺️ Map', ja: '🗺️ マップ', zh: '🗺️ 地图' },
+      '👥 영웅': { en: '👥 Heroes', ja: '👥 英雄', zh: '👥 英雄' },
+      '🎒 장비': { en: '🎒 Gear', ja: '🎒 装備', zh: '🎒 装备' },
+      '상성': { en: 'Guide', ja: '相性', zh: '克制' },
+      '속성부여': { en: 'Infuse', ja: '属性付与', zh: '属性附魔' },
+      '필살기 발동!': { en: 'Skill Activated!', ja: '必殺技発動！', zh: '必杀技发动！' },
+
+      // Start Modal
+      '전투 시작하기': { en: 'Start Adventure', ja: '冒険を始める', zh: '开始冒险' },
+      '5명의 속성 영웅들과 함께 퍼즐 콤보를 터뜨리고,': { en: 'Unleash match-3 combos with 5 elemental heroes,', ja: '5人の属性英雄とパズルコンボを決め、', zh: '与5位元素英雄一起引爆三消连击，' },
+      '속성 부여와 필살기로 던전 보스를 토벌하세요!': { en: 'and defeat dungeon bosses with infusion & skills!', ja: '属性付与と必殺技でダンジョンボスを討伐しよう！', zh: '用属性附魔与必杀技讨伐地下城首领！' },
+      '타겟 & 열 공격:': { en: 'Target & Column Strike:', ja: 'ターゲット＆列攻撃:', zh: '锁定与纵列攻击:' },
+      '보석을 맞춘 열의 적을 타격하며 적을 클릭해 집중 공격!': { en: 'Matched columns strike enemies above—tap an enemy to focus fire!', ja: '揃えた列の敵を攻撃！敵をタップして集中攻撃できます。', zh: '消除对应纵列即可攻击敌人，点击敌人可集中火力！' },
+      '속성 부여 & 마나:': { en: 'Infusion & Mana:', ja: '属性付与＆マナ:', zh: '属性附魔与魔力:' },
+      '부여한 속성은 +35% 공명 피해! 마나가 차면 영웅 카드를 터치하세요.': { en: 'Infused gems deal +35% resonance DMG! Tap hero cards at 100% mana.', ja: '付与属性は+35%共鳴ダメージ！マナ満タンで英雄カードをタップ！', zh: '附魔属性享受+35%共鸣伤害！魔力满时点击英雄头像释放技能！' },
+      '장비 파밍 & 강화:': { en: 'Loot & Upgrade Gear:', ja: '装備ドロップ＆強化:', zh: '装备掉落与强化:' },
+      '스테이지 클리어마다 드랍되는 장비를 장착·강화하세요.': { en: 'Equip and upgrade gear dropped from monsters and stage clears.', ja: 'ステージやボスからドロップする装備を装着・強化しましょう。', zh: '装备并强化关卡与怪物掉落的强力武器防具！' },
+
+      // Upgrade / Stage Clear Modal
+      '전투 보상을 선택하여 파티를 강화하세요.': { en: 'Choose a victory reward to power up your squad.', ja: '戦闘報酬を選んでパーティを強化しましょう。', zh: '选择战斗奖励来强化你的勇者团。' },
+      '아이템 획득!': { en: 'ITEM DROPPED!', ja: 'アイテム獲得！', zh: '获得装备！' },
+      '즉시 장착': { en: 'Equip Now', ja: '今すぐ装備', zh: '立即装备' },
+      '장착 완료 ✓': { en: 'Equipped ✓', ja: '装備完了 ✓', zh: '已装备 ✓' },
+
+      // Gear Modal
+      '🎒 파티 장비 & 강화': { en: '🎒 Squad Gear & Upgrade', ja: '🎒 装備＆強化', zh: '🎒 勇者团装备与强化' },
+      '장착한 장비는 5명의 영웅 모두에게 적용됩니다.': { en: 'Equipped gear buffs all 5 heroes in your squad.', ja: '装備効果はパーティの英雄5人全員に適用されます。', zh: '装备的属性加成对全体5名英雄生效。' },
+      '장착 중인 장비': { en: 'Equipped Gear', ja: '装備中', zh: '已装备' },
+      '보유 가방': { en: 'Inventory', ja: '所持バッグ', zh: '背包' },
+      '가방이 비어 있습니다. 스테이지에서 장비를 획득하세요!': { en: 'Inventory is empty. Clear stages to loot gear!', ja: 'バッグが空です。ステージで装備を獲得しましょう！', zh: '背包为空，通关关卡或击败怪物即可掉落装备！' },
+      '무기': { en: 'Weapon', ja: '武器', zh: '武器' },
+      '방어구': { en: 'Armor', ja: '防具', zh: '防具' },
+      '장신구': { en: 'Accessory', ja: '装飾品', zh: '饰品' },
+      '비어 있음': { en: 'Empty', ja: '空き', zh: '空' },
+      '스테이지에서 획득하세요': { en: 'Drop from stages', ja: 'ステージで獲得', zh: '在关卡中获取' },
+      '강화': { en: 'Up', ja: '強化', zh: '强化' },
+      '장착': { en: 'Equip', ja: '装備', zh: '装备' },
+      '분해': { en: 'Sell', ja: '分解', zh: '分解' },
+
+      // Game Over Modal
+      '파티 전멸': { en: 'Squad Defeated', ja: 'パーティ全滅', zh: '全军覆没' },
+      '도달 스테이지': { en: 'Stage Reached', ja: '到達ステージ', zh: '到达关卡' },
+      '최대 콤보': { en: 'Max Combo', ja: '最大コンボ', zh: '最高连击' },
+      '📺 광고 보고 용사단 전체 부활 (판당 1회)': { en: '📺 Watch Ad to Revive Full Squad (1x)', ja: '📺 広告を見て全員復活 (1日/1戦1回)', zh: '📺 看广告复活全队 (每关1次)' },
+      '🗺️ 월드맵으로': { en: '🗺️ World Map', ja: '🗺️ マップへ', zh: '🗺️ 返回地图' },
+      '다시 도전': { en: 'Retry', ja: '再挑戦', zh: '重新挑战' },
+
+      // Heroes Modal
+      '👥 영웅 편성 & 성장': { en: '👥 Heroes & Summon', ja: '👥 英雄編成＆育成', zh: '👥 英雄编队与召唤' },
+      '골드로 영웅을 레벨업하거나 각성 스타일을 변경하세요.': { en: 'Summon new heroes, level up, or switch skill styles.', ja: 'ゴールドで英雄を召喚・レベルアップ・スタイル変更できます。', zh: '消耗金币召唤新英雄、升级或切换觉醒技能风格。' },
+      '✨ 영웅 소환 (총 15종)': { en: '✨ Hero Summon (15 Total)', ja: '✨ 英雄召喚 (全15種)', zh: '✨ 英雄召唤 (共15位)' },
+      '같은 속성 영웅을 여러 명 편성하면 시너지 +22%!': { en: 'Same-element heroes grant +22% squad synergy!', ja: '同属性を複数編成するとシナジー+22%！', zh: '编入同属性英雄可触发+22%属性共鸣加成！' },
+      '소환 🪙60': { en: 'Summon 🪙60', ja: '召喚 🪙60', zh: '召唤 🪙60' },
+      '📺 무료 🪙+60': { en: '📺 Free 🪙+60', ja: '📺 無料 🪙+60', zh: '📺 免费 🪙+60' },
+      '출전 중': { en: 'Active', ja: '出陣中', zh: '出战中' },
+      '파티 배치': { en: 'Deploy', ja: '編成する', zh: '上阵' },
+      '레벨업': { en: 'Lv Up', ja: 'LvUP', zh: '升级' },
+
+      // Elemental Chart Modal
+      '속성 상성 & 전투 가이드': { en: 'Elemental Chart & Guide', ja: '属性相性＆戦闘ガイド', zh: '属性克制与战斗指南' },
+      '1. 속성 상성 (약점 1.5배 / 저항 0.65배)': { en: '1. Elements (Weak 1.5x / Resist 0.65x)', ja: '1. 属性相性 (弱点1.5倍 / 半減0.65倍)', zh: '1. 属性克制 (克制1.5倍 / 抵抗0.65倍)' },
+      '2. 영웅 파티 & 마나 스킬': { en: '2. Hero Squad & Mana Skills', ja: '2. 英雄パーティ＆マナスキル', zh: '2. 英雄小队与魔力技能' },
+      '3. 특수 보석': { en: '3. Special Gems', ja: '3. 特殊ジェム', zh: '3. 特殊宝石' },
+      '4매치 시 <b>라인 폭발</b>, 5매치/L·T자 시 <b>원소 노바</b> 보석이 생성됩니다.': { en: 'Match 4 for a <b>Line Blast</b> gem, or 5 / L / T for an <b>Elemental Nova</b> gem.', ja: '4マッチで<b>ライン爆発</b>、5マッチ/L・T字で<b>エレメンタルノヴァ</b>が生成されます。', zh: '4连消生成<b>直线爆破</b>宝石，5连或L/T型生成<b>元素新星</b>宝石。' },
+
+      // Elements & Rarities
+      '화염': { en: 'Fire', ja: '火', zh: '火焰' },
+      '물': { en: 'Water', ja: '水', zh: '水系' },
+      '자연': { en: 'Nature', ja: '自然', zh: '自然' },
+      '빛': { en: 'Light', ja: '光', zh: '光明' },
+      '어둠': { en: 'Dark', ja: '闇', zh: '暗影' },
+      '일반': { en: 'Common', ja: '一般', zh: '普通' },
+      '희귀': { en: 'Rare', ja: '希少', zh: '稀有' },
+      '영웅': { en: 'Epic', ja: '英雄', zh: '史诗' },
+      '전설': { en: 'Legendary', ja: '伝説', zh: '传说' },
+
+      // Heroes (15)
+      '이그니스': { en: 'Ignis', ja: 'イグニス', zh: '伊格尼斯' },
+      '화염 기사': { en: 'Fire Knight', ja: '炎の騎士', zh: '火焰骑士' },
+      '광역 화염검': { en: 'Blaze Cleave', ja: '広域火炎剣', zh: '烈焰横扫' },
+      '블레이즈 슬래시': { en: 'Blaze Slash', ja: 'ブレイズスラッシュ', zh: '烈焰斩' },
+      '적 전체 화염 폭발': { en: 'AoE Fire Blast', ja: '敵全体に火炎爆発', zh: '全体火焰爆炸' },
+      '폭열 일격': { en: 'Burst Strike', ja: '爆熱一撃', zh: '爆裂一击' },
+      '드래곤 버스터': { en: 'Dragon Buster', ja: 'ドラゴンバスター', zh: '屠龙重斩' },
+      '단일 초고화력 참격': { en: 'Massive Single Slash', ja: '単体超高火力斬撃', zh: '单体超高爆伤斩击' },
+
+      '카인': { en: 'Kain', ja: 'カイン', zh: '凯恩' },
+      '용살자': { en: 'Dragonslayer', ja: '竜殺し', zh: '屠龙者' },
+      '용의 분노': { en: 'Dragon Fury', ja: '竜の怒り', zh: '龙之怒' },
+      '플레임 피어스': { en: 'Flame Pierce', ja: 'フレイムピアース', zh: '烈焰穿刺' },
+      '단일 치명타 4.8배': { en: '4.8x Single Crit', ja: '単体確定4.8倍', zh: '单体4.8倍暴击' },
+      '화염 회오리': { en: 'Fire Vortex', ja: '火炎旋風', zh: '火焰漩涡' },
+      '파이어 스톰': { en: 'Fire Storm', ja: 'ファイアストーム', zh: '火焰风暴' },
+      '적 전체 3배 피해': { en: '3.0x AoE Damage', ja: '敵全体3倍ダメージ', zh: '全体3倍伤害' },
+
+      '플레어': { en: 'Flare', ja: 'フレア', zh: '芙蕾雅' },
+      '홍련 마녀': { en: 'Crimson Witch', ja: '紅蓮の魔女', zh: '红莲魔女' },
+      '메테오': { en: 'Meteor', ja: 'メテオ', zh: '陨石术' },
+      '헬파이어 메테오': { en: 'Hellfire Meteor', ja: 'ヘルファイアメテオ', zh: '地狱火陨石' },
+      '적 전체 대폭발 3.4배': { en: '3.4x AoE Explosion', ja: '敵全体3.4倍大爆発', zh: '全体3.4倍大爆炸' },
+      '작열의 맹세': { en: 'Scorching Oath', ja: '灼熱の誓い', zh: '灼热誓言' },
+      '인페르노 버프': { en: 'Inferno Buff', ja: 'インフェルノバフ', zh: '炼狱增幅' },
+      '적 전체 피해 + 아군 마나+20%': { en: 'AoE DMG + Allies Mana +20%', ja: '敵全体＋味方マナ+20%', zh: '全体伤害+全队魔力+20%' },
+
+      '아쿠아': { en: 'Aqua', ja: 'アクア', zh: '阿库娅' },
+      '물 마법사': { en: 'Water Mage', ja: '水魔導士', zh: '水系法师' },
+      '치유의 샘': { en: 'Healing Spring', ja: '癒やしの泉', zh: '治愈之泉' },
+      '타이달 힐': { en: 'Tidal Heal', ja: 'タイダルヒール', zh: '潮汐治愈' },
+      '파티 전체 회복 + 수압 공격': { en: 'Party Heal + Hydro Blast', ja: '全体回復＋水圧攻撃', zh: '全队治疗+水压攻击' },
+      '빙결 폭풍': { en: 'Ice Storm', ja: '氷結嵐', zh: '冰霜风暴' },
+      '아이스 템페스트': { en: 'Ice Tempest', ja: 'アイステンペスト', zh: '冰霜飓风' },
+      '적 전체 피해 + 턴 지연': { en: 'AoE DMG + Enemy Turn +1', ja: '敵全体＋ターン遅延', zh: '全体伤害+延迟敌方回合' },
+
+      '세라': { en: 'Sera', ja: 'セラ', zh: '塞拉' },
+      '빙결 성녀': { en: 'Frost Saint', ja: '氷結の聖女', zh: '冰霜圣女' },
+      '절대 영도': { en: 'Absolute Zero', ja: '絶対零度', zh: '绝对零度' },
+      '프로스트 노바': { en: 'Frost Nova', ja: 'フロストノヴァ', zh: '冰霜新星' },
+      '적 전체 빙결(턴+2) + 피해': { en: 'AoE Freeze (Turn +2) + DMG', ja: '敵全体凍結(ターン+2)', zh: '全体冰冻(回合+2)+伤害' },
+      '성수의 가호': { en: 'Sacred Blessing', ja: '聖水の加護', zh: '圣水庇护' },
+      '아쿠아 블레스': { en: 'Aqua Bless', ja: 'アクアブレス', zh: '水神祝福' },
+      '파티 45% 대량 회복': { en: '45% Party Mass Heal', ja: '味方45%大回復', zh: '全队45%大量回复' },
+
+      '포세이돈': { en: 'Poseidon', ja: 'ポセイドン', zh: '波塞冬' },
+      '심해 제왕': { en: 'Abyss King', ja: '深海帝王', zh: '深海帝王' },
+      '해일 강타': { en: 'Tsunami Smash', ja: '津波強打', zh: '海啸重击' },
+      '어비스 쓰나미': { en: 'Abyss Tsunami', ja: 'アビスツナミ', zh: '深渊海啸' },
+      '적 전체 3.3배 + 파티 회복': { en: '3.3x AoE + Party Heal', ja: '敵全体3.3倍＋回復', zh: '全体3.3倍伤害+全队回复' },
+      '삼지창 일격': { en: 'Trident Strike', ja: '三叉槍の一撃', zh: '三叉戟一击' },
+      '트라이던트': { en: 'Trident', ja: 'トライデント', zh: '海神三叉戟' },
+      '단일 5.0배 + 턴+2': { en: '5.0x Single + Turn +2', ja: '単体5.0倍＋ターン+2', zh: '单体5.0倍+延迟2回合' },
+
+      '실비아': { en: 'Sylvia', ja: 'シルビア', zh: '希尔维亚' },
+      '자연 궁수': { en: 'Nature Archer', ja: '自然の弓手', zh: '自然弓手' },
+      '폭풍 화살': { en: 'Storm Arrows', ja: '嵐の矢', zh: '风暴箭雨' },
+      '리프 배러지': { en: 'Leaf Barrage', ja: 'リーフバラージ', zh: '飞叶连射' },
+      '적 전체 치명타 화살 세례': { en: 'AoE Crit Arrow Volley', ja: '敵全体会心の矢雨', zh: '全体暴击箭雨' },
+      '급소 사격': { en: 'Snipe Shot', ja: '急所射撃', zh: '要害狙击' },
+      '윈드 스나이프': { en: 'Wind Snipe', ja: 'ウィンドスナイプ', zh: '疾风狙击' },
+      '단일 4.6배 확정 치명타': { en: '4.6x Guaranteed Crit', ja: '単体4.6倍確定会心', zh: '单体4.6倍必爆' },
+
+      '로빈': { en: 'Robin', ja: 'ロビン', zh: '罗宾' },
+      '숲의 암살자': { en: 'Forest Assassin', ja: '森の暗殺者', zh: '森林刺客' },
+      '맹독 사격': { en: 'Venom Shot', ja: '猛毒射撃', zh: '剧毒射击' },
+      '포이즌 스팅': { en: 'Poison Sting', ja: 'ポイズンスティング', zh: '剧毒刺击' },
+      '적 전체 2.8배 피해': { en: '2.8x AoE Damage', ja: '敵全体2.8倍ダメージ', zh: '全体2.8倍伤害' },
+      '연쇄 화살': { en: 'Chain Arrows', ja: '連鎖の矢', zh: '连锁箭矢' },
+      '에메랄드 애로우': { en: 'Emerald Arrow', ja: 'エメラルドアロー', zh: '翡翠箭矢' },
+      '단일 5.2배 초극딜': { en: '5.2x Single Nuke', ja: '単体5.2倍超火力', zh: '单体5.2倍超爆发' },
+
+      '가이아': { en: 'Gaia', ja: 'ガイア', zh: '盖亚' },
+      '대지 여신': { en: 'Earth Goddess', ja: '大地の女神', zh: '大地女神' },
+      '세계수 축복': { en: 'World Tree', ja: '世界樹の祝福', zh: '世界树祝福' },
+      '생명의 축복': { en: 'Life Blessing', ja: '生命の祝福', zh: '生命祝福' },
+      '파티 45% 회복 + 마나+20%': { en: '45% Heal + Mana +20%', ja: '45%回復＋マナ+20%', zh: '45%回复+魔力+20%' },
+      '대지의 분노': { en: 'Earth Wrath', ja: '大地の怒り', zh: '大地之怒' },
+      '테라 퀘이크': { en: 'Terra Quake', ja: 'テラクエイク', zh: '大地裂变' },
+      '적 전체 3.5배 + 파티 회복': { en: '3.5x AoE + Party Heal', ja: '敵全体3.5倍＋回復', zh: '全体3.5倍+全队回复' },
+
+      '레오': { en: 'Leo', ja: 'レオ', zh: '雷欧' },
+      '빛 성기사': { en: 'Light Paladin', ja: '光の聖騎士', zh: '光明圣骑' },
+      '성광의 심판': { en: 'Holy Judgment', ja: '聖光の審判', zh: '圣光审判' },
+      '솔라 저지먼트': { en: 'Solar Judgment', ja: 'ソーラージャッジ', zh: '太阳审判' },
+      '강력한 빛 일격 + 소량 회복': { en: 'Holy Strike + Light Heal', ja: '聖光の一撃＋小回復', zh: '强力圣光一击+小幅回复' },
+      '수호의 축복': { en: 'Guardian Aura', ja: '守護の祝福', zh: '守护祝福' },
+      '홀리 프로텍션': { en: 'Holy Protection', ja: 'ホーリープロテクト', zh: '神圣庇护' },
+      '파티 대량 회복': { en: 'Party Mass Heal', ja: 'パーティ大回復', zh: '全队大量回复' },
+
+      '오로라': { en: 'Aurora', ja: 'オーロラ', zh: '奥罗拉' },
+      '태양 무녀': { en: 'Sun Priestess', ja: '太陽の巫女', zh: '太阳巫女' },
+      '여명의 빛': { en: 'Dawn Light', ja: '黎明の光', zh: '黎明之光' },
+      '선라이즈 힐': { en: 'Sunrise Heal', ja: 'サンライズヒール', zh: '晨曦治愈' },
+      '파티 35% 회복 + 아군 마나+20%': { en: '35% Heal + Mana +20%', ja: '35%回復＋マナ+20%', zh: '35%回复+全队魔力+20%' },
+      '태양광선': { en: 'Solar Beam', ja: '太陽光線', zh: '太阳射线' },
+      '솔라 레이': { en: 'Solar Ray', ja: 'ソーラーレイ', zh: '烈阳射线' },
+      '적 전체 2.9배': { en: '2.9x AoE Damage', ja: '敵全体2.9倍', zh: '全体2.9倍伤害' },
+
+      '미카엘': { en: 'Michael', ja: 'ミカエル', zh: '米迦勒' },
+      '대천사': { en: 'Archangel', ja: '大天使', zh: '大天使' },
+      '천벌': { en: 'Divine Wrath', ja: '天罰', zh: '天罚' },
+      '헤븐즈 저지먼트': { en: 'Heaven Judgment', ja: 'ヘブンズジャッジ', zh: '天堂审判' },
+      '적 전체 3.6배 극딜': { en: '3.6x AoE Nuke', ja: '敵全体3.6倍超火力', zh: '全体3.6倍爆发' },
+      '성검 강림': { en: 'Excalibur', ja: '聖剣降臨', zh: '圣剑降临' },
+      '엑스칼리버': { en: 'Excalibur', ja: 'エクスカリバー', zh: '誓约圣剑' },
+      '단일 5.4배': { en: '5.4x Single Strike', ja: '単体5.4倍', zh: '单体5.4倍伤害' },
+
+      '녹스': { en: 'Nox', ja: 'ノクス', zh: '诺克斯' },
+      '어둠 마도사': { en: 'Dark Warlock', ja: '闇魔導士', zh: '暗影术士' },
+      '영혼 흡수': { en: 'Soul Drain', ja: '魂吸収', zh: '灵魂吸取' },
+      '보이드 드레인': { en: 'Void Drain', ja: 'ヴォイドドレイン', zh: '虚空吸取' },
+      '적 피해 + HP 대량 흡수': { en: 'Damage + Heavy Lifesteal', ja: 'ダメージ＋HP大量吸収', zh: '伤害+大量吸血' },
+      '심연의 저주': { en: 'Abyss Curse', ja: '深淵の呪い', zh: '深渊诅咒' },
+      '어비스 노바': { en: 'Abyss Nova', ja: 'アビスノヴァ', zh: '深渊新星' },
+      '적 전체 암흑 피해': { en: 'AoE Dark Damage', ja: '敵全体闇ダメージ', zh: '全体暗影伤害' },
+
+      '릴리스': { en: 'Lilith', ja: 'リリス', zh: '莉莉丝' },
+      '블러드 퀸': { en: 'Blood Queen', ja: 'ブラッドクイーン', zh: '鲜血女王' },
+      '선혈의 연회': { en: 'Blood Feast', ja: '鮮血の宴', zh: '鲜血盛宴' },
+      '블러드 드레인': { en: 'Blood Drain', ja: 'ブラッドドレイン', zh: '鲜血吸取' },
+      '적 전체 2.8배 + 파티 흡혈': { en: '2.8x AoE + Lifesteal', ja: '敵全体2.8倍＋吸血', zh: '全体2.8倍+全队吸血' },
+      '암흑 송곳니': { en: 'Dark Fang', ja: '闇の牙', zh: '暗影魔牙' },
+      '다크 팽': { en: 'Dark Fang', ja: 'ダークファング', zh: '暗影之牙' },
+      '단일 4.5배 + 흡혈': { en: '4.5x Single + Lifesteal', ja: '単体4.5倍＋吸血', zh: '单体4.5倍+吸血' },
+
+      '카오스': { en: 'Chaos', ja: 'カオス', zh: '混沌' },
+      '심연 군주': { en: 'Abyss Lord', ja: '深淵の君主', zh: '深渊领主' },
+      '차원 붕괴': { en: 'Void Calamity', ja: '次元崩壊', zh: '次元崩坏' },
+      '보이드 캘러미티': { en: 'Void Calamity', ja: 'ヴォイドカラミティ', zh: '虚空灾厄' },
+      '적 전체 3.1배 + 파티 회복': { en: '3.1x AoE + Party Heal', ja: '敵全体3.1倍＋回復', zh: '全体3.1倍+全队回复' },
+      '파멸의 일격': { en: 'Doom Bringer', ja: '破滅の一撃', zh: '毁灭打击' },
+      '둠 브링어': { en: 'Doom Bringer', ja: 'ドゥームブリンガー', zh: '末日降临' },
+      '대상 집중 + 아군 마나+25%': { en: 'Focus Strike + Mana +25%', ja: '集中攻撃＋マナ+25%', zh: '集中重击+全队魔力+25%' },
+
+      // Monsters
+      '마왕군 드래곤 로드': { en: 'Demon Dragon Lord', ja: '魔王軍ドラゴンロード', zh: '魔王军巨龙领主' },
+      '오크 광전사': { en: 'Orc Berserker', ja: 'オーク狂戦士', zh: '兽人狂战士' },
+      '정령술사': { en: 'Forest Spirit', ja: '森の精霊術師', zh: '森林精灵术士' },
+
+      // Items
+      '화염의 대검': { en: 'Flame Greatsword', ja: '火炎の大剣', zh: '烈焰大剑' },
+      '폭풍의 단검': { en: 'Storm Dagger', ja: '嵐の短剣', zh: '风暴匕首' },
+      '마력 스태프': { en: 'Arcane Staff', ja: '魔力スタッフ', zh: '魔力法杖' },
+      '수호자의 흉갑': { en: 'Guardian Plate', ja: '守護者の胸鎧', zh: '守护者胸甲' },
+      '정령의 로브': { en: 'Spirit Robe', ja: '精霊のローブ', zh: '精灵长袍' },
+      '용린 갑옷': { en: 'Dragonscale Armor', ja: '竜鱗の鎧', zh: '龙鳞战甲' },
+      '원소의 반지': { en: 'Elemental Ring', ja: '元素の指輪', zh: '元素之戒' },
+      '태양의 목걸이': { en: 'Sun Necklace', ja: '太陽の首飾り', zh: '太阳项链' },
+      '심연의 부적': { en: 'Abyssal Talisman', ja: '深淵の護符', zh: '深渊护符' },
+
+      // Upgrades
+      '파티 무력 강화': { en: 'Squad Power Up', ja: 'パーティ攻撃力強化', zh: '全队攻击强化' },
+      '모든 영웅 기본 공격력 +22%': { en: 'All heroes base ATK +22%', ja: '全英雄の基本攻撃力+22%', zh: '全体英雄基础攻击力 +22%' },
+      '생명의 숲': { en: 'Forest Vitality', ja: '生命の森', zh: '生命之森' },
+      '파티 최대 HP +30 & 전원 50% 회복': { en: 'Max HP +30 & Heal 50%', ja: '最大HP+30＆全員50%回復', zh: '最大生命 +30 并全队回复 50%' },
+      '원소 숙련': { en: 'Elemental Mastery', ja: '元素熟練', zh: '元素精通' },
+      '속성 약점 배율 +0.25x 증가': { en: 'Weakness multiplier +0.25x', ja: '弱点倍率 +0.25x 上昇', zh: '属性克制倍率 +0.25x' },
+      '마나 응축': { en: 'Mana Surge', ja: 'マナ凝縮', zh: '魔力凝聚' },
+      '치명타 +7% & 전원 마나 +50% 충전': { en: 'Crit +7% & All Mana +50%', ja: '会心+7%＆全員マナ+50%', zh: '暴击率 +7% 且全员魔力 +50%' },
+
+      // Regions
+      '에메랄드 숲': { en: 'Emerald Forest', ja: 'エメラルドの森', zh: '翡翠森林' },
+      '화염의 협곡': { en: 'Flame Canyon', ja: '火炎の峡谷', zh: '烈焰峡谷' },
+      '심해의 유적': { en: 'Abyssal Ruins', ja: '深海の遺跡', zh: '深海遗迹' },
+      '천공의 성채': { en: 'Sky Citadel', ja: '天空の城塞', zh: '天空圣殿' },
+      '심연의 마왕성': { en: 'Demon Castle', ja: '深淵の魔王城', zh: '深渊魔王城' }
+    };
+
+    function trText(ko) {
+      if (currentLang === 'ko') return ko;
+      const entry = TR_DICT[ko];
+      return (entry && entry[currentLang]) ? entry[currentLang] : ko;
+    }
+
+    function trFmt(key, vars = {}) {
+      const templates = {
+        powerLabel: {
+          ko: `공격 ${vars.atk} · HP ${vars.hp}`,
+          en: `ATK ${vars.atk} · HP ${vars.hp}`,
+          ja: `攻撃 ${vars.atk} · HP ${vars.hp}`,
+          zh: `攻击 ${vars.atk} · 生命 ${vars.hp}`
+        },
+        stageClearTitle: {
+          ko: `스테이지 ${vars.st} 클리어!`,
+          en: `Stage ${vars.st} Cleared!`,
+          ja: `ステージ ${vars.st} クリア！`,
+          zh: `第 ${vars.st} 关通关！`
+        },
+        gameoverSummary: {
+          ko: `스테이지 ${vars.st} (${vars.w}/${vars.mw})에서 쓰러졌습니다.`,
+          en: `Defeated at Stage ${vars.st} (${vars.w}/${vars.mw}).`,
+          ja: `ステージ ${vars.st} (${vars.w}/${vars.mw})で倒れました。`,
+          zh: `在第 ${vars.st} 关 (${vars.w}/${vars.mw}) 战败。`
+        },
+        partySlotHint: {
+          ko: `출전 파티 (교체할 슬롯 ${vars.slot}번 선택됨)`,
+          en: `Active Squad (Slot ${vars.slot} selected to swap)`,
+          ja: `出陣パーティ (入替スロット ${vars.slot}番 選択中)`,
+          zh: `出战小队 (已选中 ${vars.slot} 号位待替换)`
+        },
+        rosterHeader: {
+          ko: `보유 영웅 도감 (${vars.cnt}/15)`,
+          en: `Hero Roster (${vars.cnt}/15)`,
+          ja: `所持英雄図鑑 (${vars.cnt}/15)`,
+          zh: `拥有英雄图鉴 (${vars.cnt}/15)`
+        },
+        weakPopup: {
+          ko: `약점! -${vars.dmg}`,
+          en: `WEAK! -${vars.dmg}`,
+          ja: `弱点! -${vars.dmg}`,
+          zh: `克制! -${vars.dmg}`
+        },
+        resistPopup: {
+          ko: `반감 -${vars.dmg}`,
+          en: `RESIST -${vars.dmg}`,
+          ja: `半減 -${vars.dmg}`,
+          zh: `抵抗 -${vars.dmg}`
+        },
+        lootPopup: {
+          ko: `🎁 [${vars.r}] ${vars.n} 드랍!`,
+          en: `🎁 [${vars.r}] ${vars.n} Dropped!`,
+          ja: `🎁 [${vars.r}] ${vars.n} ドロップ！`,
+          zh: `🎁 掉落 [${vars.r}] ${vars.n}！`
+        },
+        goldPopup: {
+          ko: `🪙 +60 골드 획득!`,
+          en: `🪙 +60 Gold!`,
+          ja: `🪙 +60 ゴールド獲得！`,
+          zh: `🪙 获得 +60 金币！`
+        },
+        revivePopup: {
+          ko: `✨ 용사단 전원 부활!`,
+          en: `✨ Full Squad Revived!`,
+          ja: `✨ パーティ全員復活！`,
+          zh: `✨ 勇者团全员复活！`
+        },
+        infusionPopup: {
+          ko: `${vars.icon} ${vars.el} 속성 부여 (공명 +35%)`,
+          en: `${vars.icon} ${vars.el} Infused (+35% Resonance)`,
+          ja: `${vars.icon} ${vars.el} 属性付与 (共鳴+35%)`,
+          zh: `${vars.icon} ${vars.el} 属性附魔 (共鸣+35%)`
+        },
+        hpPotPopup: {
+          ko: `💚 파티 전체 +${vars.heal} HP!`,
+          en: `💚 Party +${vars.heal} HP!`,
+          ja: `💚 全体 +${vars.heal} HP!`,
+          zh: `💚 全队回复 +${vars.heal} HP!`
+        },
+        mpPotPopup: {
+          ko: `💧 마나 물약 +45% MP!`,
+          en: `💧 Mana Potion +45% MP!`,
+          ja: `💧 マナポーション +45% MP!`,
+          zh: `💧 魔力药水 +45% MP!`
+        },
+        summonDup: {
+          ko: `✨ ${vars.n} 중복 → Lv.${vars.lv} 강화!`,
+          en: `✨ ${vars.n} Dupe → Lv.${vars.lv}!`,
+          ja: `✨ ${vars.n} 重複 → Lv.${vars.lv} 強化！`,
+          zh: `✨ ${vars.n} 重复 → 强化至 Lv.${vars.lv}！`
+        },
+        summonNew: {
+          ko: `🎉 신규 영웅 [${vars.n}] 영입!`,
+          en: `🎉 New Hero [${vars.n}] Unlocked!`,
+          ja: `🎉 新英雄 [${vars.n}] 加入！`,
+          zh: `🎉 新英雄 [${vars.n}] 加入！`
+        },
+        shufflePopup: {
+          ko: `🔄 보드 셔플!`,
+          en: `🔄 Board Shuffled!`,
+          ja: `🔄 盤面シャッフル！`,
+          zh: `🔄 棋盘重洗！`
+        },
+        adWait: {
+          ko: `⏳ 확인 중 (${vars.s}s)`,
+          en: `⏳ Checking (${vars.s}s)`,
+          ja: `⏳ 確認中 (${vars.s}s)`,
+          zh: `⏳ 验证中 (${vars.s}s)`
+        },
+        enemyTurnBanner: {
+          ko: `⚡ 적 턴! 역중력 반격!`,
+          en: `⚡ Enemy Turn! Reverse Gravity!`,
+          ja: `⚡ 敵ターン！逆重力反撃！`,
+          zh: `⚡ 敌方回合！反重力反击！`
+        },
+        chartCycle: {
+          ko: `🔥 <b>화염</b> → 🌿 <b>자연</b> → 💧 <b>물</b> → 🔥 <b>화염</b>`,
+          en: `🔥 <b>Fire</b> → 🌿 <b>Nature</b> → 💧 <b>Water</b> → 🔥 <b>Fire</b>`,
+          ja: `🔥 <b>火</b> → 🌿 <b>自然</b> → 💧 <b>水</b> → 🔥 <b>火</b>`,
+          zh: `🔥 <b>火焰</b> → 🌿 <b>自然</b> → 💧 <b>水系</b> → 🔥 <b>火焰</b>`
+        },
+        chartLightDark: {
+          ko: `☀️ <b>빛</b> ↔ 🌙 <b>어둠</b> (서로 1.5배 약점 피해)`,
+          en: `☀️ <b>Light</b> ↔ 🌙 <b>Dark</b> (1.5x Weak to each other)`,
+          ja: `☀️ <b>光</b> ↔ 🌙 <b>闇</b> (互いに1.5倍弱点)`,
+          zh: `☀️ <b>光明</b> ↔ 🌙 <b>暗影</b> (互为1.5倍克制)`
+        },
+        chartMana: {
+          ko: `보석을 맞추면 해당 속성 영웅의 <b>마나</b>가 차오릅니다. 마나가 100%가 된 영웅 카드를 터치해 강력한 필살기를 발동하세요!`,
+          en: `Matching gems charges <b>Mana</b> for heroes of that element. Tap any hero card at 100% mana to unleash their skill!`,
+          ja: `ジェムを揃えると同属性英雄の<b>マナ</b>が溜まります。100%になったらカードをタップして必殺技を発動！`,
+          zh: `消除宝石可为对应属性英雄积攒<b>魔力</b>。魔力满100%时点击英雄头像即可释放强力必杀技！`
+        }
+      };
+      const tpl = templates[key];
+      return tpl ? (tpl[currentLang] || tpl.en || tpl.ko) : '';
+    }
+
+    function applyStaticTranslations() {
+      document.documentElement.lang = currentLang;
+      document.title = trText('그래비티 젬 사가 (Gravity Gem Saga)');
+      const badge = LANG_BADGE[currentLang] || '🌐 EN';
+      ['btn-map-lang', 'btn-battle-lang', 'btn-start-lang'].forEach(id => {
+        const el = document.getElementById(id);
+        if (el) el.textContent = badge;
+      });
+
+      const setSel = (sel, ko) => { const el = document.querySelector(sel); if (el) el.textContent = trText(ko); };
+      const setHtml = (sel, htmlStr) => { const el = document.querySelector(sel); if (el) el.innerHTML = htmlStr; };
+
+      // World map header & footer
+      setSel('#world-map-screen header .text-amber-300', '용사단');
+      setSel('#world-map-screen header .text-purple-300', '01. 어둠의 우딘마을');
+      const stageSub = document.querySelector('#world-map-screen header .text-center .text-slate-300');
+      if (stageSub) stageSub.innerHTML = `${trText('<스테이지 1 ~ 10>').replace(/</g,'&lt;').replace(/>/g,'&gt;')} · <span class="text-amber-300/90">v1.1</span>`;
+
+      setSel('#btn-map-heroes span:last-child', '영웅/소환');
+      setSel('#btn-map-gear span:last-child', '장비/강화');
+      setSel('#btn-map-chart span:last-child', '상성표');
+      setSel('#btn-map-play span:last-child', '빠른출전');
+
+      // Battle HUD
+      setSel('#btn-map', '🗺️ 맵');
+      setSel('#btn-heroes', '👥 영웅');
+      const gearBtn = document.getElementById('btn-gear');
+      if (gearBtn && gearBtn.firstChild) gearBtn.firstChild.textContent = trText('🎒 장비') + ' ';
+      setSel('#btn-chart', '상성');
+      setSel('#game-shell section:nth-of-type(3) span.text-amber-200\\/80', '속성부여');
+
+      // Start modal
+      setSel('#modal-start h1', '그래비티 젬 사가');
+      setHtml('#modal-start h1 + p', `${trText('5명의 속성 영웅들과 함께 퍼즐 콤보를 터뜨리고,')}<br/>${trText('속성 부여와 필살기로 던전 보스를 토벌하세요!')}`);
+      const guides = document.querySelectorAll('#modal-start .space-y-1\\.5 > div');
+      if (guides.length >= 3) {
+        guides[0].innerHTML = `🎯 <b>${trText('타겟 & 열 공격:')}</b> ${trText('보석을 맞춘 열의 적을 타격하며 적을 클릭해 집중 공격!')}`;
+        guides[1].innerHTML = `✨ <b>${trText('속성 부여 & 마나:')}</b> ${trText('부여한 속성은 +35% 공명 피해! 마나가 차면 영웅 카드를 터치하세요.')}`;
+        guides[2].innerHTML = `🎒 <b>${trText('장비 파밍 & 강화:')}</b> ${trText('스테이지 클리어마다 드랍되는 장비를 장착·강화하세요.')}`;
+      }
+      setSel('#btn-start-game', '전투 시작하기');
+
+      // Upgrade modal
+      setSel('#modal-upgrade h2 + p', '전투 보상을 선택하여 파티를 강화하세요.');
+      setSel('#drop-box .uppercase', '아이템 획득!');
+      const equipDrop = document.getElementById('btn-equip-drop');
+      if (equipDrop && !equipDrop.disabled) equipDrop.textContent = trText('즉시 장착');
+
+      // Gear modal
+      setSel('#modal-gear h3', '🎒 파티 장비 & 강화');
+      setSel('#modal-gear h3 + p', '장착한 장비는 5명의 영웅 모두에게 적용됩니다.');
+      const gearHeaders = document.querySelectorAll('#modal-gear .uppercase');
+      if (gearHeaders[0]) gearHeaders[0].textContent = trText('장착 중인 장비');
+      if (gearHeaders[1]) gearHeaders[1].innerHTML = `${trText('보유 가방')} (<span id="inv-count">${state?.inventory?.length || 0}</span>)`;
+
+      // Gameover modal
+      setSel('#modal-gameover h2', '파티 전멸');
+      const goLabels = document.querySelectorAll('#modal-gameover .grid.grid-cols-2 .text-slate-400');
+      if (goLabels[0]) goLabels[0].textContent = trText('도달 스테이지');
+      if (goLabels[1]) goLabels[1].textContent = trText('최대 콤보');
+      const revBtn = document.getElementById('btn-ad-revive');
+      if (revBtn && revBtn.dataset.adLoading !== '1') revBtn.textContent = trText('📺 광고 보고 용사단 전체 부활 (판당 1회)');
+      setSel('#btn-go-map', '🗺️ 월드맵으로');
+      setSel('#btn-retry', '다시 도전');
+
+      // Heroes modal
+      setSel('#modal-heroes h3', '👥 영웅 편성 & 성장');
+      setSel('#modal-heroes h3 + p', '골드로 영웅을 레벨업하거나 각성 스타일을 변경하세요.');
+
+      // Chart modal
+      setSel('#modal-chart h3', '속성 상성 & 전투 가이드');
+      const chartBoxes = document.querySelectorAll('#modal-chart .space-y-2 > div');
+      if (chartBoxes.length >= 3) {
+        chartBoxes[0].innerHTML = `<div class="font-bold text-amber-300 mb-1">${trText('1. 속성 상성 (약점 1.5배 / 저항 0.65배)')}</div><p>${trFmt('chartCycle')}</p><p>${trFmt('chartLightDark')}</p>`;
+        chartBoxes[1].innerHTML = `<div class="font-bold text-amber-300 mb-1">${trText('2. 영웅 파티 & 마나 스킬')}</div><p>${trFmt('chartMana')}</p>`;
+        chartBoxes[2].innerHTML = `<div class="font-bold text-amber-300 mb-1">${trText('3. 특수 보석')}</div><p>${trText('4매치 시 <b>라인 폭발</b>, 5매치/L·T자 시 <b>원소 노바</b> 보석이 생성됩니다.')}</p>`;
+      }
+    }
+
+    function cycleLanguage() {
+      const idx = SUPPORTED_LANGS.indexOf(currentLang);
+      currentLang = SUPPORTED_LANGS[(idx + 1) % SUPPORTED_LANGS.length];
+      try { localStorage.setItem('ggs_lang', currentLang); } catch (e) {}
+      applyStaticTranslations();
+      if (typeof renderVisualWorldMap === 'function') renderVisualWorldMap();
+      if (typeof updateTopHUD === 'function') updateTopHUD();
+      if (typeof renderHeroDock === 'function') renderHeroDock();
+      if (!document.getElementById('modal-heroes').classList.contains('hidden')) renderHeroesModal();
+      if (!document.getElementById('modal-gear').classList.contains('hidden')) renderGearModal();
+    }
 
     const ELEMENTS = {
       fire:   { id: 'fire',   name: '화염', icon: '🔥', color: '#ef4444', light: '#fca5a5', dark: '#7f1d1d', glow: 'rgba(239,68,68,0.65)' },
@@ -970,7 +1489,7 @@
         }`;
         if (active) btn.style.boxShadow = `0 0 10px ${el.glow}`;
         btn.innerHTML = `${el.icon}${mult > 1.1 ? '<span class="absolute -top-1 -right-1 text-[8px] font-black bg-amber-400 text-slate-950 rounded px-0.5 leading-tight">▲</span>' : ''}`;
-        btn.title = `${el.name} 속성 부여 (공명 +35%)`;
+        btn.title = trFmt('infusionPopup', { icon: el.icon, el: trText(el.name) });
         btn.addEventListener('click', () => {
           sfx.init();
           if (state.isBusy) return;
@@ -1044,8 +1563,8 @@
     function showCutin(hero, skillName) {
       const el = document.getElementById('skill-cutin');
       document.getElementById('cutin-img').src = ART_SRC[hero.imgKey];
-      document.getElementById('cutin-hero').textContent = `${ELEMENTS[hero.elem].icon} ${hero.name}`;
-      document.getElementById('cutin-skill').textContent = skillName;
+      document.getElementById('cutin-hero').textContent = `${ELEMENTS[hero.elem].icon} ${trText(hero.name)}`;
+      document.getElementById('cutin-skill').textContent = trText(skillName);
       el.classList.remove('hidden', 'cutin-anim');
       void el.offsetWidth;
       el.classList.add('cutin-anim');
@@ -1224,8 +1743,8 @@
       let cls = 'text-base';
       let col = ELEMENTS[elem].light;
       if (isCrit) { txt = `CRIT! -${dmg}`; cls = 'text-lg'; col = '#fde047'; }
-      else if (isWeak) { txt = `약점! -${dmg}`; cls = 'text-lg'; col = '#fb923c'; }
-      else if (isResist) { txt = `반감 -${dmg}`; cls = 'text-xs'; col = '#94a3b8'; }
+      else if (isWeak) { txt = trFmt('weakPopup', { dmg }); cls = 'text-lg'; col = '#fb923c'; }
+      else if (isResist) { txt = trFmt('resistPopup', { dmg }); cls = 'text-xs'; col = '#94a3b8'; }
       if (isResonant && !isResist) txt += '✨';
 
       const px = enemy.xNorm * 100 + (Math.random() - 0.5) * 10;
@@ -1241,7 +1760,7 @@
           document.getElementById('gear-badge').classList.remove('hidden');
           const rInfo = RARITIES[loot.rarity];
           setTimeout(() => {
-            showPopup(`🎁 [${rInfo.label}] ${loot.name} 드랍!`, rInfo.color, 'text-xs', enemy.xNorm * 100, enemy.yNorm * 100 - 12);
+            showPopup(trFmt('lootPopup', { r: trText(rInfo.label), n: trText(loot.name) }), rInfo.color, 'text-xs', enemy.xNorm * 100, enemy.yNorm * 100 - 12);
           }, 160);
         }
       }
@@ -1473,7 +1992,7 @@
 
       enemy.lunge = 1.0;
       state.hintPair = move;
-      showPopup(`👹 ${enemy.name}의 퍼즐 공격!`, ELEMENTS[enemy.elem].light, 'text-sm', enemy.xNorm * 100, enemy.yNorm * 100 - 25);
+      showPopup(`👹 ${trText(enemy.name)}!`, ELEMENTS[enemy.elem].light, 'text-sm', enemy.xNorm * 100, enemy.yNorm * 100 - 25);
       await sleep(360);
 
       state.hintPair = null;
@@ -1695,7 +2214,7 @@
       if (Math.random() < 0.5) state.potions.hp++;
       if (Math.random() < 0.4) state.potions.mp++;
 
-      document.getElementById('upgrade-title').textContent = `스테이지 ${state.stage} 클리어! (+${goldReward}🪙)`;
+      document.getElementById('upgrade-title').textContent = `${trFmt('stageClearTitle', { st: state.stage })} (+${goldReward}🪙)`;
 
       const dropBox = document.getElementById('drop-box');
       const isBossStage = state.stage % 2 === 0;
@@ -1707,7 +2226,7 @@
 
         const rInfo = RARITIES[dropped.rarity];
         document.getElementById('drop-icon').textContent = dropped.icon;
-        document.getElementById('drop-name').innerHTML = `<span style="color:${rInfo.color}">[${rInfo.label}]</span> ${dropped.name}`;
+        document.getElementById('drop-name').innerHTML = `<span style="color:${rInfo.color}">[${trText(rInfo.label)}]</span> ${trText(dropped.name)}`;
         document.getElementById('drop-stats').textContent = formatItemStats(dropped);
         const eqBtn = document.getElementById('btn-equip-drop');
         eqBtn.textContent = '즉시 장착';
@@ -1739,7 +2258,7 @@
       pool.sort(() => Math.random() - 0.5).slice(0, 3).forEach(upg => {
         const btn = document.createElement('button');
         btn.className = 'w-full p-3 rounded-2xl bg-slate-900/90 hover:bg-slate-800 border border-slate-700 hover:border-amber-400 text-left flex items-center gap-3 transition active:scale-[0.98]';
-        btn.innerHTML = `<div class="w-10 h-10 rounded-xl bg-slate-800 flex items-center justify-center text-xl shrink-0">${upg.icon}</div><div><div class="text-sm font-black text-white">${upg.title}</div><div class="text-xs text-slate-300">${upg.desc}</div></div>`;
+        btn.innerHTML = `<div class="w-10 h-10 rounded-xl bg-slate-800 flex items-center justify-center text-xl shrink-0">${upg.icon}</div><div><div class="text-sm font-black text-white">${trText(upg.title)}</div><div class="text-xs text-slate-300">${trText(upg.desc)}</div></div>`;
         btn.addEventListener('click', () => {
           upg.apply();
           if (state.stage + 1 > state.bestStage) {
@@ -1771,7 +2290,7 @@
     function handleGameOver() {
       state.autoBattle = false;
       document.getElementById('btn-auto').classList.remove('bg-amber-500', 'text-slate-950');
-      document.getElementById('gameover-summary').textContent = `스테이지 ${state.stage} (${state.wave}/${state.maxWaves})에서 쓰러졌습니다.`;
+      document.getElementById('gameover-summary').textContent = trFmt('gameoverSummary', { st: state.stage, w: state.wave, mw: state.maxWaves });
       document.getElementById('go-stage').textContent = state.stage;
       document.getElementById('go-combo').textContent = `${state.maxComboEver} COMBO`;
       const reviveBtn = document.getElementById('btn-ad-revive');
@@ -1789,7 +2308,7 @@
       document.getElementById('inv-count').textContent = state.inventory.length;
       document.getElementById('gear-badge').classList.add('hidden');
 
-      const slotLabels = { weapon: '무기', armor: '방어구', accessory: '장신구' };
+      const slotLabels = { weapon: trText('무기'), armor: trText('방어구'), accessory: trText('장신구') };
       const eq = document.getElementById('equipped-slots');
       eq.innerHTML = '';
 
@@ -1798,7 +2317,7 @@
         const row = document.createElement('div');
         if (!item) {
           row.className = 'p-2.5 rounded-xl bg-slate-900/60 border border-dashed border-slate-700 flex items-center justify-between text-xs text-slate-500';
-          row.innerHTML = `<span>[${slotLabels[slot]}] 비어 있음</span><span>스테이지에서 획득하세요</span>`;
+          row.innerHTML = `<span>[${slotLabels[slot]}] ${trText('비어 있음')}</span><span>${trText('스테이지에서 획득하세요')}</span>`;
         } else {
           const rInfo = RARITIES[item.rarity];
           const cost = getUpgradeCost(item);
@@ -1844,7 +2363,7 @@
             </div>
           </div>
           <div class="flex items-center gap-1 shrink-0">
-            <button data-eq="${item.uid}" class="px-2 py-1 rounded-lg bg-indigo-600 text-white text-[10px] font-bold">장착</button>
+            <button data-eq="${item.uid}" class="px-2 py-1 rounded-lg bg-indigo-600 text-white text-[10px] font-bold">${trText('장착')}</button>
             <button data-upg="${item.uid}" class="px-2 py-1 rounded-lg text-[10px] font-bold ${ok ? 'bg-amber-500 text-slate-950' : 'bg-slate-800 text-slate-500'}">+강화</button>
             <button data-sal="${item.uid}" class="px-1.5 py-1 rounded-lg bg-slate-800 text-slate-300 text-[10px] font-bold">분해</button>
           </div>
@@ -2306,11 +2825,11 @@
       window.open(MONETAG_DIRECT_LINK, '_blank', 'noopener,noreferrer');
 
       let sec = 4;
-      btnEl.textContent = `⏳ 확인 중 (${sec}s)`;
+      btnEl.textContent = trFmt('adWait', { s: sec });
       const timer = setInterval(() => {
         sec--;
         if (sec > 0) {
-          btnEl.textContent = `⏳ 확인 중 (${sec}s)`;
+          btnEl.textContent = trFmt('adWait', { s: sec });
         } else {
           clearInterval(timer);
           btnEl.dataset.adLoading = '0';
@@ -2348,7 +2867,7 @@
         document.getElementById('modal-gameover').classList.remove('flex');
         renderHeroDock();
         sfx.playVictory();
-        showPopup('✨ 용사단 전원 부활!', '#34d399', 'text-base', 50, 45);
+        showPopup(trFmt('revivePopup'), '#34d399', 'text-base', 50, 45);
       });
     });
 
@@ -2398,7 +2917,7 @@
       state.potions.mp--;
       state.heroes.forEach(h => { if (h.alive) h.mana = Math.min(h.maxMana, h.mana + 45); });
       sfx.playSkill();
-      showPopup(`마나 물약 +45% MP!`, '#38bdf8', 'text-sm', 50, 75);
+      showPopup(trFmt('mpPotPopup'), '#38bdf8', 'text-sm', 50, 75);
       updateTopHUD();
       renderHeroDock();
     });
@@ -2480,10 +2999,10 @@
         state.roster[picked.id].level++;
         const activeH = state.heroes.find(h => h.defId === picked.id);
         if (activeH) activeH.level = state.roster[picked.id].level;
-        showPopup(`✨ ${picked.name} 중복 → Lv.${state.roster[picked.id].level} 강화!`, '#fde047', 'text-sm', 50, 45);
+        showPopup(trFmt('summonDup', { n: trText(picked.name), lv: state.roster[picked.id].level }), '#fde047', 'text-sm', 50, 45);
       } else {
         state.roster[picked.id] = { defId: picked.id, level: 1, styleIdx: 0 };
-        showPopup(`🎉 신규 영웅 [${picked.name}] 영입!`, '#34d399', 'text-sm', 50, 45);
+        showPopup(trFmt('summonNew', { n: trText(picked.name) }), '#34d399', 'text-sm', 50, 45);
       }
       sfx.playVictory();
       saveGameProgress();
@@ -2519,15 +3038,15 @@
       const canSummon = state.gold >= 60;
       summonBox.innerHTML = `
         <div>
-          <div class="text-xs font-black text-amber-300">✨ 영웅 소환 (총 15종)</div>
-          <div class="text-[10px] text-slate-300">같은 속성 영웅을 여러 명 편성하면 시너지 +22%!</div>
+          <div class="text-xs font-black text-amber-300">${trText('✨ 영웅 소환 (총 15종)')}</div>
+          <div class="text-[10px] text-slate-300">${trText('같은 속성 영웅을 여러 명 편성하면 시너지 +22%!')}</div>
         </div>
         <div class="flex flex-col gap-1 shrink-0 items-end">
           <button id="btn-summon-hero" class="px-3 py-1.5 rounded-xl text-xs font-black ${canSummon ? 'bg-amber-400 hover:bg-amber-300 text-slate-950' : 'bg-slate-800 text-slate-500'}">
-            소환 🪙60
+            ${trText('소환 🪙60')}
           </button>
           <button id="btn-heroes-ad-gold" class="px-2.5 py-1 rounded-lg text-[10px] font-black bg-gradient-to-r from-emerald-400 to-teal-400 hover:from-emerald-300 hover:to-teal-300 text-slate-950 transition active:scale-95">
-            📺 무료 🪙+60
+            ${trText('📺 무료 🪙+60')}
           </button>
         </div>
       `;
@@ -2540,7 +3059,7 @@
           sfx.playVictory();
           updateTopHUD();
           renderHeroesModal();
-          showPopup('🪙 +60 골드 획득!', '#34d399', 'text-sm', 50, 40);
+          showPopup(trFmt('goldPopup'), '#34d399', 'text-sm', 50, 40);
         });
       });
       container.appendChild(summonBox);
@@ -2548,7 +3067,7 @@
       // 2. Active 5 Party Slots (click to pick slot to replace)
       const slotHeader = document.createElement('div');
       slotHeader.className = 'text-[11px] font-bold text-slate-300 mt-1';
-      slotHeader.textContent = `출전 파티 (교체할 슬롯 ${state.selectedPartySlot + 1}번 선택됨)`;
+      slotHeader.textContent = trFmt('partySlotHint', { slot: state.selectedPartySlot + 1 });
       container.appendChild(slotHeader);
 
       const slotRow = document.createElement('div');
@@ -2560,7 +3079,7 @@
         btn.className = `p-1 rounded-xl border-2 flex flex-col items-center bg-slate-900 transition ${sel ? 'border-amber-400 scale-105' : 'border-slate-700 opacity-85'}`;
         btn.innerHTML = `
           <img src="${ART_SRC[h.imgKey]}" class="w-10 h-10 rounded-lg object-cover" />
-          <span class="text-[9px] font-bold text-white truncate w-full text-center mt-0.5">${el.icon}${h.name}</span>
+          <span class="text-[9px] font-bold text-white truncate w-full text-center mt-0.5">${el.icon}${trText(h.name)}</span>
         `;
         btn.addEventListener('click', () => { state.selectedPartySlot = i; renderHeroesModal(); });
         slotRow.appendChild(btn);
@@ -2570,7 +3089,7 @@
       // 3. Unlocked Roster List
       const rosterHeader = document.createElement('div');
       rosterHeader.className = 'text-[11px] font-bold text-slate-400 mt-1';
-      rosterHeader.textContent = `보유 영웅 도감 (${Object.keys(state.roster).length} / ${HERO_DEFS.length})`;
+      rosterHeader.textContent = trFmt('rosterHeader', { cnt: Object.keys(state.roster).length });
       container.appendChild(rosterHeader);
 
       Object.values(state.roster).forEach(entry => {
@@ -2655,7 +3174,7 @@
     function renderVisualWorldMap() {
       document.getElementById('map-gold-display').textContent = state.gold;
       const eff = getEffectiveStats();
-      document.getElementById('map-power-label').textContent = `공격 ${eff.atk} · HP ${eff.maxHp}`;
+      document.getElementById('map-power-label').textContent = trFmt('powerLabel', { atk: eff.atk, hp: eff.maxHp });
 
       const layer = document.getElementById('map-nodes-layer');
       layer.innerHTML = '';
@@ -2774,7 +3293,7 @@
       sfx.init();
       if (!state.pendingDrop) return;
       equipItem(state.pendingDrop.uid);
-      e.currentTarget.textContent = '장착 완료 ✓';
+      e.currentTarget.textContent = trText('장착 완료 ✓');
       e.currentTarget.disabled = true;
       e.currentTarget.className = 'px-2.5 py-1.5 rounded-xl bg-emerald-600 text-white text-[11px] font-black shrink-0';
     });
@@ -2805,8 +3324,13 @@
       });
       document.getElementById('map-bg-img').src = ART_SRC.world_map_bg;
       document.getElementById('map-avatar-img').src = ART_SRC.hero_fire;
+      document.getElementById('btn-map-lang').addEventListener('click', () => { sfx.init(); cycleLanguage(); });
+      document.getElementById('btn-battle-lang').addEventListener('click', () => { sfx.init(); cycleLanguage(); });
+      document.getElementById('btn-start-lang').addEventListener('click', () => { sfx.init(); cycleLanguage(); });
+
       resetGame();
       loadGameProgress();
+      applyStaticTranslations();
       updateTopHUD();
       renderHeroDock();
       renderVisualWorldMap();
